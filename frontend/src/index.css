@@ -1,0 +1,231 @@
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* ==========================================================
+   NEXHOUZ DESIGN SYSTEM: strictly three colours
+   White #FFFFFF = backgrounds   Black #000000 = text, borders
+   Red #D71920 = buttons, active states, icons, highlights
+   (Tailwind's palette is restricted to the same three colours in tailwind.config.js.)
+========================================================== */
+:root {
+  --white: #ffffff;
+  --black: #000000;
+  --red: #d71920;
+  --shadow: 0 8px 28px rgba(0, 0, 0, .10);
+  --shadow-red: 0 10px 28px rgba(215, 25, 32, .28);
+}
+
+/* Neutralise Tailwind's default grey placeholder and blue focus ring so no off-brand colour can appear */
+*, ::before, ::after { --tw-ring-color: rgba(215, 25, 32, .5); --tw-ring-shadow: 0 0 #0000; }
+::placeholder, input::placeholder, textarea::placeholder { color: rgba(0, 0, 0, .6); opacity: 1; }
+html { min-height: 100%; background: var(--white); }
+/* Backgrounds: ONLY the landing page shows its photo (full colour, no wash/tint/zoom). Every other page stays pure white. */
+.bg-root:not([data-page="landing"]) .bg-media,
+.bg-root:not([data-page="landing"]) .bg-red-tint,
+.bg-root:not([data-page="landing"]) .bg-wash,
+.bg-root[data-page="landing"] .bg-red-tint,
+.bg-root[data-page="landing"] .bg-wash { display: none !important; }
+/* (the landing photo now lives inside .lx-stage, see the LANDING SCENE block further down) */
+.bg-root, .bg-root[data-page] { background: #ffffff; }
+body {
+  @apply min-h-screen font-sans;
+  background: transparent; /* html supplies white so the fixed background layer shows through */
+  color: var(--black);
+  overflow-x: hidden;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+#root { min-height: 100vh; position: relative; }
+::selection { background: var(--red); color: var(--white); }
+
+/* ---- Page background layer (see src/backgrounds/) ---- */
+.bg-root { position: fixed; inset: 0; z-index: -1; overflow: hidden; pointer-events: none; background: var(--white); contain: strict; container-type: size; }
+.bg-root::before { content: ''; position: absolute; inset: 0 0 auto 0; height: 4px; background: var(--red); z-index: 3; }
+.bg-media { position: absolute; inset: -4%; width: 108%; height: 108%; max-width: none; max-height: none; object-fit: cover; object-position: center; filter: grayscale(1) contrast(1.08); }
+.bg-kb { animation: kenBurns 48s ease-in-out infinite; will-change: transform; transform-origin: 50% 55%; }
+/* white wash keeps black text readable; faint red tint ties the photo to the brand */
+.bg-wash { position: absolute; inset: 0; background: rgba(255, 255, 255, .90); }
+.bg-red-tint { position: absolute; inset: 0; background: var(--red); mix-blend-mode: multiply; opacity: .22; } /* sits UNDER the white wash, so only the visible photo area is tinted */
+.bg-root[data-page="landing"] .bg-wash {
+  background: linear-gradient(90deg, rgba(255,255,255,.97) 0%, rgba(255,255,255,.90) 38%, rgba(255,255,255,.35) 72%, rgba(255,255,255,.10) 100%);
+}
+.bg-root[data-page="landing"] .bg-red-tint { opacity: .30; }
+/* =====================================================================
+   LANDING SCENE: separate animated layers on top of the static photo.
+   .lx-stage has the photo's proportions (1777 x 823) and is sized like "cover", anchored bottom-centre,
+   so every layer (positioned in % of the stage) lines up with the picture on every screen.
+   Only transform / opacity are animated (GPU friendly). Nothing here receives the mouse.
+   ===================================================================== */
+.lx-stage {
+  --u: .05vw;                                   /* 1 unit of ripple sway */
+  position: absolute; left: 50%; bottom: 0; overflow: hidden; pointer-events: none;
+  width: max(100vw, calc(100vh * 2.1593));
+  aspect-ratio: 1777 / 823;
+  transform: translate3d(-50%, 0, 0);
+}
+@supports (width: 1cqw) {
+  .lx-stage { width: max(100cqw, calc(100cqh * 2.1593)); --u: .05cqw; }
+}
+.lx-stage > *, .lx-fx > * { position: absolute; pointer-events: none; }
+.lx-fx { inset: 0; position: absolute; animation: lx-fadein 2.4s ease .3s both; }
+.lx-base { inset: 0; width: 100%; height: 100%; display: block; max-width: none; user-select: none; }
+@keyframes lx-fadein { from { opacity: 0 } to { opacity: 1 } }
+
+/* Clouds: two seamless tiles, each exactly one stage wide; the track slides one tile to the right per cycle,
+   so the end frame equals the start frame (no visible reset). Only the sky above the landmarks is covered. */
+.lx-clouds {
+  left: 0; right: 0; top: 0; height: 31%; overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, #000 0, #000 62%, transparent 100%);
+          mask-image: linear-gradient(to bottom, #000 0, #000 62%, transparent 100%);
+}
+.lx-track { position: absolute; top: 0; left: 0; height: 100%; width: 200%; background-repeat: repeat-x; background-size: 50% 100%; will-change: transform; }
+.lx-cloud-far  { opacity: .85; animation: lx-drift 640s linear infinite; animation-delay: -210s; }
+.lx-cloud-near { animation: lx-drift 420s linear infinite; animation-delay: -90s; }
+@keyframes lx-drift     { from { transform: translate3d(-50%, 0, 0) } to { transform: translate3d(0, 0, 0) } }
+@keyframes lx-drift-rev { from { transform: translate3d(0, 0, 0) } to { transform: translate3d(-50%, 0, 0) } }
+
+/* Lake: 18 thin horizontal slices of the real lake image, each swaying a few pixels with a time offset,
+   which reads as a gentle ripple travelling across calm water. */
+.lx-strip {
+  left: 0; width: 100%; background-repeat: no-repeat; will-change: transform;
+  animation: lx-ripple var(--d, 7s) ease-in-out var(--dl, 0s) infinite;
+}
+@keyframes lx-ripple {
+  0%, 100% { transform: translate3d(calc(var(--k, 1) * var(--u) * -1), 0, 0) }
+  50%      { transform: translate3d(calc(var(--k, 1) * var(--u)), 0, 0) }
+}
+.lx-ripples {
+  left: 0; right: 0; top: 86%; bottom: 0; overflow: hidden;
+  -webkit-mask-image: linear-gradient(to bottom, transparent 0, #000 30%);
+          mask-image: linear-gradient(to bottom, transparent 0, #000 30%);
+}
+.lx-ripple-a { animation: lx-drift 170s linear infinite; }
+.lx-ripple-b { animation: lx-drift-rev 260s linear infinite; opacity: .65; }
+
+/* Sunset reflection sparkles (placed on the real reflections), three sets twinkling out of step */
+.lx-glint {
+  left: 0; right: 0; top: 85.0546%; bottom: 0;
+  background-repeat: no-repeat; background-size: 100% 100%; opacity: .1;
+  animation: lx-twinkle var(--g, 5.2s) ease-in-out infinite;
+}
+.lx-glint-1 { --g: 4.6s; }
+.lx-glint-2 { --g: 6.1s; animation-delay: -2.1s; }
+.lx-glint-3 { --g: 7.4s; animation-delay: -4.4s; }
+@keyframes lx-twinkle { 0%, 100% { opacity: .08 } 50% { opacity: .95 } }
+
+/* Aircraft: viewport coordinates, positions calculated in Aircraft.tsx so they stay above the page content */
+.lx-planes { position: absolute; inset: 0; overflow: hidden; pointer-events: none; animation: lx-fadein 1.5s ease .6s both; }
+.lx-plane {
+  position: absolute; left: 0; top: 0; width: var(--pw); height: calc(var(--pw) * .32); pointer-events: none;
+  will-change: transform; animation: lx-fly var(--dur, 180s) linear var(--delay, 0s) infinite backwards;
+}
+.lx-plane-inner { position: absolute; inset: 0; transform: rotate(var(--rot, 0deg)); transform-origin: 60% 50%; }
+.lx-plane svg { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 1px 1.5px rgba(40, 55, 90, .28)); }
+.lx-trail {
+  position: absolute; right: 93%; top: 47%; width: calc(var(--pw) * 4.8); height: calc(var(--pw) * .085); transform: translateY(-50%);
+  background: linear-gradient(to left, rgba(255,255,255,.95), rgba(255,255,255,.62) 28%, rgba(255,255,255,.24) 68%, rgba(255,255,255,0));
+  clip-path: polygon(0 42%, 100% 0, 100% 100%, 0 58%); filter: blur(.6px);
+}
+/* crosses the sky in 62 % of the cycle (see CROSS in Aircraft.tsx), then waits off-screen: planes appear now and then, never in a hurry */
+@keyframes lx-fly {
+  0%   { transform: translate3d(var(--x0), var(--y0), 0) }
+  62%  { transform: translate3d(var(--x1), var(--y1), 0) }
+  100% { transform: translate3d(var(--x1), var(--y1), 0) }
+}
+
+/* People who ask their device for less motion get the calm static photo only */
+@media (prefers-reduced-motion: reduce) {
+  .lx-fx, .lx-planes { display: none !important; }
+}
+
+@keyframes kenBurns { 0% { transform: scale(1) translate3d(0,0,0) } 50% { transform: scale(1.08) translate3d(-1.5%,-.5%,0) } 100% { transform: scale(1) translate3d(0,0,0) } }
+@media (max-width: 640px) {
+  .bg-media { inset: -3%; width: 106%; height: 106%; max-width: none; max-height: none; }
+  .bg-kb { animation-duration: 60s; }
+  .bg-root[data-page="landing"] .bg-wash { background: rgba(255,255,255,.88); }
+}
+
+/* ==========================================================
+   COMPONENTS
+========================================================== */
+@layer components {
+  .surface {
+    @apply rounded-2xl border border-black bg-white;
+    box-shadow: var(--shadow);
+  }
+  .tile {
+    @apply flex flex-col items-center justify-center gap-2 rounded-2xl border border-black bg-white p-4 text-center text-sm font-bold text-black;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, .08);
+    transition: transform .25s ease, box-shadow .25s ease, border-color .25s ease;
+  }
+  .tile svg { color: var(--red); transition: transform .25s ease; }
+  .tile:hover { transform: translateY(-4px); border-color: var(--red); box-shadow: var(--shadow-red); }
+  .tile:hover svg { transform: scale(1.12); }
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border-2 border-red bg-red px-8 py-2.5 text-sm font-bold text-white;
+    transition: transform .2s ease, box-shadow .2s ease, background .2s ease, border-color .2s ease;
+  }
+  .btn:hover { background: var(--black); border-color: var(--black); transform: translateY(-2px); }
+  .btn:disabled { opacity: .6; cursor: not-allowed; transform: none; }
+  /* black twin of .btn (second action button on the landing page) */
+  .btn-k {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border-2 border-black bg-black px-8 py-2.5 text-sm font-bold text-white;
+    transition: transform .2s ease, box-shadow .2s ease, background .2s ease, border-color .2s ease;
+  }
+  .btn-k:hover { background: var(--red); border-color: var(--red); transform: translateY(-2px); box-shadow: var(--shadow-red); }
+  .btn-o {
+    @apply inline-flex items-center justify-center gap-2 rounded-xl border-2 border-black bg-white px-8 py-2.5 text-sm font-bold text-black;
+    transition: transform .2s ease, color .2s ease, border-color .2s ease;
+  }
+  .btn-o:hover { border-color: var(--red); color: var(--red); transform: translateY(-2px); }
+  .inp {
+    @apply w-full rounded-xl border border-black bg-white px-4 py-3 text-sm text-black outline-none placeholder:text-black/60;
+    transition: border-color .2s ease, box-shadow .2s ease;
+  }
+  .inp:focus { border-color: var(--red); box-shadow: 0 0 0 3px rgba(215, 25, 32, .35); }
+  .inp[aria-invalid="true"] { border-color: var(--red); border-width: 2px; }
+  .back {
+    @apply inline-flex items-center gap-1 rounded-lg border border-black bg-white px-3 py-1.5 text-xs font-bold text-black;
+    transition: color .2s ease, border-color .2s ease;
+  }
+  .back:hover { color: var(--red); border-color: var(--red); }
+  .nav-link {
+    @apply relative rounded-full px-4 py-2 text-xs font-bold uppercase tracking-[.14em] text-black;
+    transition: color .2s ease;
+  }
+  .nav-link:hover { color: var(--red); }
+  .nav-link::after {
+    content: ''; position: absolute; left: 1rem; right: 1rem; bottom: 2px; height: 3px; border-radius: 2px;
+    background: var(--red); transform: scaleX(0); transform-origin: left; transition: transform .3s ease;
+  }
+  .nav-link:hover::after, .nav-link[aria-current="page"]::after { transform: scaleX(1); }
+  .nav-link[aria-current="page"] { color: var(--black); }
+  /* short red rule used under page headings */
+  .rule { display: block; height: 4px; width: 4rem; border-radius: 2px; background: var(--red); }
+}
+
+:focus-visible { outline: 3px solid var(--red); outline-offset: 2px; }
+
+/* ---- Landing animations (restrained) ---- */
+.landing-rise { opacity: 0; animation: rise .8s cubic-bezier(.2,.8,.2,1) forwards; }
+/* Landing sizing is driven by ONE variable, --lw (logo width), so the proportions always hold:
+   logo = --lw, heading = 5.5% of --lw (a bit narrower than the logo, much larger than button text). */
+.landing-hero { --lw: clamp(260px, min(92vw, 76vh), 600px); }
+.landing-logo { width: clamp(170px, min(62vw, 40vh), 320px); max-width: 100%; height: auto; display: block; }
+.landing-title { font-size: calc(var(--lw) * .055); line-height: 1.12; font-weight: 700; color: var(--black); letter-spacing: .01em; }
+.logo-enter { animation: logo-entrance .9s cubic-bezier(.2,.8,.2,1) both; }
+@keyframes rise { from { opacity: 0; transform: translateY(16px) } to { opacity: 1; transform: translateY(0) } }
+@keyframes logo-entrance { from { opacity: 0; transform: translateY(8px) } to { opacity: 1; transform: none } }
+.mobile-menu { animation: rise .25s ease both; opacity: 0; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: .01ms !important;
+    animation-iteration-count: 1 !important;
+    scroll-behavior: auto !important;
+    transition-duration: .01ms !important;
+  }
+  .landing-rise { opacity: 1; animation: none; }
+  .bg-kb { animation: none; }
+}
