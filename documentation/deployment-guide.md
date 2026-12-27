@@ -5,10 +5,9 @@ The frontend is a static Vite application. Supabase provides its database, authe
 ## Build and publish
 
 1. Use Node.js 18 or newer.
-2. Configure the hosting project's root directory as `frontend`.
-3. Set the build command to `npm ci && npm run build` (or install with `npm ci` and use `npm run build` as the build command).
-4. Set the publish/output directory to `dist`.
-5. Add these environment variables to the hosting provider's **build environment**:
+2. In Vercel, either keep the repository root as the project root (the root `vercel.json` installs/builds `frontend` and publishes `frontend/dist`) or set the project's Root Directory to `frontend` (which uses `frontend/vercel.json` and the Vite defaults).
+3. For other hosts, configure the project root as `frontend`, run `npm ci && npm run build`, and publish `dist`.
+4. Add these environment variables to the hosting provider's **build environment**:
 
    | Variable | Value |
    |---|---|
@@ -17,9 +16,9 @@ The frontend is a static Vite application. Supabase provides its database, authe
 
    Vite embeds `VITE_*` values into browser assets during the build. They are public, so use only the anon/public key. Never provide a Supabase `service_role` key.
 
-6. Deploy and wait for the production build to complete.
+5. Deploy and wait for the production build to complete.
 
-`frontend/public/_redirects` provides the SPA fallback for Netlify and Cloudflare Pages. `frontend/vercel.json` provides it for Vercel. For another static host, configure unknown application routes to serve `/index.html` with HTTP 200 while leaving existing asset paths untouched. This is required for direct visits and refreshes on `/advisors`, `/contact`, and `/admin/...`.
+`frontend/public/_redirects` provides the SPA fallback for Netlify and Cloudflare Pages. The root `vercel.json` supports Vercel projects rooted at the repository; `frontend/vercel.json` supports Vercel projects rooted at `frontend`. For another static host, configure unknown application routes to serve `/index.html` with HTTP 200 while leaving existing asset paths untouched. This is required for direct visits and refreshes on `/advisors`, `/contact`, and `/admin/...`.
 
 ## Supabase production setup
 
